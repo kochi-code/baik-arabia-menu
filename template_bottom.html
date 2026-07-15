@@ -1,0 +1,84 @@
+          logo.style.height   = '100%';
+          logo.style.transform = 'none';
+          logoSlot.style.position = 'relative';
+          logoSlot.appendChild(logo);
+
+          // Reveal menu shell with slide-up
+          menuShell.classList.remove('opacity-0', 'translate-y-6');
+          menuShell.classList.add('opacity-100', 'translate-y-0');
+
+          // Allow body scroll now
+          document.body.classList.remove('overflow-hidden');
+
+          // Clean up loading screen from DOM after transitions finish
+          setTimeout(() => {
+            loadingScreen.remove();
+          }, 600);
+
+        }, 750);
+
+      }, 2000); // ← Loading hold duration
+
+
+      // ────────────────────────────────────────────────────────────
+      // 2. TAB SWITCHING
+      //    Click a tab → update active styles, show matching
+      //    content panel with a fade+slide animation.
+      // ────────────────────────────────────────────────────────────
+
+      // Active / inactive class sets
+      const ACTIVE_CLASSES   = ['bg-gradient-to-r', 'from-gold', 'to-richgold', 'text-jetblack', 'scale-105', 'border-0'];
+      const INACTIVE_CLASSES = ['bg-charcoal', 'text-ivory/80', 'border', 'border-charcoal', 'hover:border-richgold/40'];
+
+      /**
+       * switchTab — activates the given tab key and reveals its content.
+       * @param {string} tabKey — matches data-tab attribute value
+       */
+      function switchTab(tabKey) {
+        // Update button styles
+        tabBtns.forEach(btn => {
+          const isActive = btn.dataset.tab === tabKey;
+
+          if (isActive) {
+            btn.classList.remove(...INACTIVE_CLASSES);
+            btn.classList.add(...ACTIVE_CLASSES, 'active');
+          } else {
+            btn.classList.remove(...ACTIVE_CLASSES, 'active');
+            btn.classList.add(...INACTIVE_CLASSES);
+          }
+        });
+
+        // Toggle content panels with animation
+        tabContents.forEach(panel => {
+          const panelKey = panel.id.replace('content-', '');
+
+          if (panelKey === tabKey) {
+            panel.classList.remove('hidden');
+            // Re-trigger enter animation by removing & re-adding the class
+            panel.classList.remove('tab-content-enter');
+            // Force reflow so the browser sees the removal
+            void panel.offsetWidth;
+            panel.classList.add('tab-content-enter');
+          } else {
+            panel.classList.add('hidden');
+            panel.classList.remove('tab-content-enter');
+          }
+        });
+
+        // Scroll the active tab button into view (centered) on mobile
+        const activeBtn = document.querySelector(`.tab-btn[data-tab="${tabKey}"]`);
+        if (activeBtn) {
+          activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+
+      // Attach click listeners
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+    }); // /DOMContentLoaded
+  </script>
+
+</body>
+</html>

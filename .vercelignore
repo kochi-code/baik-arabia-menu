@@ -1,0 +1,10 @@
+*.py
+*.json
+!vercel.json
+!package.json
+*firebase-adminsdk*.json
+serviceAccountKey.json
+.venv
+venv
+__pycache__
+Baik_Arabia_Menu_Image_Prompts.xlsx

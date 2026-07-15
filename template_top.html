@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BAIK Arabia — Multi Cuisine Arabic Restaurant</title>
+  <meta name="description" content="Explore the digital menu of BAIK Arabia — premium multi cuisine Arabic restaurant featuring Mandi, Grills, Shawarma, and more." />
+  <meta name="theme-color" content="#111111" />
+
+  <!-- Google Fonts: Anton (display) + Inter (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Tailwind config — extend with brand tokens
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gold:      '#FFC700',
+            richgold:  '#D4A017',
+            ivory:     '#F8F8F6',
+            jetblack:  '#111111',
+            charcoal:  '#2A2A2A',
+          },
+          fontFamily: {
+            display: ['"Anton"', 'sans-serif'],
+            body:    ['"Inter"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!--
+    Minimal <style> block — ONLY for keyframe animations
+    that Tailwind utility classes cannot express natively.
+  -->
+  <style>
+    /* Gold shimmer sweep on the loading bar */
+    @keyframes shimmer {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+
+    /* Subtle scale-in for the logo on first paint */
+    @keyframes logoAppear {
+      0%   { opacity: 0; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* Faint Arabic geometric background pattern (decorative) */
+    @keyframes patternPulse {
+      0%, 100% { opacity: 0.04; }
+      50%      { opacity: 0.07; }
+    }
+
+    /* Tab content crossfade */
+    @keyframes fadeSlideIn {
+      0%   { opacity: 0; transform: translateY(12px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .shimmer-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,199,0,0.6), transparent);
+      animation: shimmer 1.6s ease-in-out infinite;
+    }
+
+    .logo-appear {
+      animation: logoAppear 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .pattern-pulse {
+      animation: patternPulse 4s ease-in-out infinite;
+    }
+
+    .tab-content-enter {
+      animation: fadeSlideIn 0.28s ease-out forwards;
+    }
+
+    /* Hide horizontal scrollbar on tab bar */
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Logo transition — the single shared element */
+    #logo {
+      transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+
+<body class="bg-jetblack font-body text-ivory antialiased overflow-hidden">
+
+  <!-- ============================================================
+       1. LOADING SCREEN
+       Full-viewport overlay with centered logo + shimmer bar.
+       Holds for ~2s, then triggers the transition sequence.
+       ============================================================ -->
+  <div id="loading-screen"
+       class="fixed inset-0 z-50 bg-jetblack flex flex-col items-center justify-center
+              transition-opacity duration-500 ease-in-out">
+
+    <!-- Decorative Arabic geometric pattern (very low opacity) -->
+    <div class="absolute inset-0 pattern-pulse pointer-events-none"
+         style="
+           opacity: 0.05;
+           background-image: url('data:image/svg+xml;utf8,\
+<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2260%22 height=%2260%22 viewBox=%220 0 60 60%22>\
+<path d=%22M30 0 L60 30 L30 60 L0 30Z%22 fill=%22none%22 stroke=%22%23D4A017%22 stroke-width=%220.5%22/>\
+<circle cx=%2230%22 cy=%2230%22 r=%2210%22 fill=%22none%22 stroke=%22%23D4A017%22 stroke-width=%220.3%22/>\
+<path d=%22M15 15 L45 15 L45 45 L15 45Z%22 fill=%22none%22 stroke=%22%23D4A017%22 stroke-width=%220.3%22/>\
+</svg>');
+           background-size: 60px 60px;
+         ">
+    </div>
+
+    <!-- Logo (shared element — this same node moves into the navbar) -->
+    <img id="logo"
+         src="assets/logo.png"
+         alt="BAIK Arabia"
+         class="logo-appear z-10 w-48 sm:w-56 object-contain" />
+
+    <!-- Shimmer loading bar -->
+    <div id="shimmer-bar"
+         class="z-10 mt-8 w-40 h-[3px] rounded-full overflow-hidden bg-charcoal/60 shimmer-bar">
+    </div>
+  </div>
+
+
+  <!-- ============================================================
+       2. MENU SHELL
+       Navbar + Tab bar + Content — hidden initially, revealed
+       after the loading → menu transition completes.
+       ============================================================ -->
+  <div id="menu-shell" class="opacity-0 translate-y-6 transition-all duration-500 ease-in-out min-h-screen flex flex-col">
+
+    <!-- ── Navbar (sticky) ── -->
+    <nav id="navbar"
+         class="sticky top-0 z-40 bg-jetblack/95 backdrop-blur-sm
+                border-b border-richgold/20 px-4 py-3">
+      <div class="max-w-lg mx-auto flex items-center gap-3">
+        <!-- Logo placeholder slot — the logo will land here -->
+        <div id="logo-slot" class="flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14"></div>
+
+        <div class="flex flex-col">
+          <span class="font-display text-lg sm:text-xl text-ivory tracking-wide leading-tight">
+            BAIK ARABIA
+          </span>
+          <span class="text-[10px] sm:text-[11px] tracking-[0.18em] text-ivory/50 uppercase font-body font-medium">
+            Multi Cuisine Arabic Restaurant
+          </span>
+        </div>
+      </div>
+
+      <!-- Gold accent line at very bottom of navbar -->
+      <div class="absolute bottom-0 left-0 right-0 h-[1px]"
+           style="background: linear-gradient(90deg, transparent, #FFC700, #D4A017, transparent);"></div>
+    </nav>
+
+
+    <!-- ── Tab Bar (sticky, horizontally scrollable) ── -->
+    <div id="tab-bar"
+         class="sticky top-[68px] sm:top-[72px] z-30 bg-jetblack/95 backdrop-blur-sm
+                px-3 py-3 border-b border-charcoal/40">

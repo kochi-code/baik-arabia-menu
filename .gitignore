@@ -1,0 +1,9 @@
+.vercel
+venv/
+.venv/
+.DS_Store
+__pycache__/
+*.json
+!vercel.json
+!menu_data.json
+*.pyc
