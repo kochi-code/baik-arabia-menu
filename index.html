@@ -757,9 +757,11 @@
         // Save price
         saveBtn.addEventListener('click', async () => {
           const newPrice = priceInput.value.trim();
-          await handleUpdatePrice(item.id, newPrice);
-          originalPrice = newPrice;
-          saveBtn.classList.add('hidden');
+          const success = await handleUpdatePrice(item.id, newPrice);
+          if (success) {
+            originalPrice = newPrice;
+            saveBtn.classList.add('hidden');
+          }
         });
 
         // Toggle availability
@@ -793,12 +795,13 @@
       if (firebaseReady && !itemId.startsWith('local-')) {
         try {
           await updateDoc(doc(db, 'menu_items', itemId), { price: sanitized });
-        } catch (e) { showToast('Failed to update price', 'error'); return; }
+        } catch (e) { showToast('Failed to update price', 'error'); return false; }
       }
 
       const item = menuItems.find(i => i.id === itemId);
       if (item) item.price = sanitized;
       showToast('Price updated', 'success');
+      return true;
     }
 
     async function handleToggleAvailability(itemId, toggleEl) {
