@@ -174,6 +174,14 @@ html_template = f"""<!DOCTYPE html>
       transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
     }}
   </style>
+
+  <!-- Vercel Web Analytics -->
+  <script>
+    window.va = window.va || function () {{ 
+      (window.vaq = window.vaq || []).push(arguments); 
+    }};
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 
 <body class="bg-jetblack font-body text-ivory antialiased overflow-hidden">
