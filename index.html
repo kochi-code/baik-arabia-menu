@@ -285,7 +285,7 @@
   <script type="module">
     // ─── Firebase SDK Imports ───
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-app.js";
-    import { getFirestore, collection, getDocs, doc, updateDoc, deleteDoc, addDoc, query, orderBy, where }
+    import { getFirestore, collection, getDocs, doc, updateDoc, deleteDoc, addDoc, query, orderBy, where, serverTimestamp }
       from "https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword }
       from "https://www.gstatic.com/firebasejs/10.12.3/firebase-auth.js";
@@ -416,54 +416,63 @@
     // ═══════════════════════════════════════════════════════════════
 
     async function loadMenu() {
-      if (firebaseReady) {
+      if (!firebaseReady) {
+        showMenuError('Menu service is not configured. Please contact the restaurant.');
+        return;
+      }
+
+      const MAX_RETRIES = 3;
+      const BASE_DELAY_MS = 1000;
+
+      for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
         try {
           const snapshot = await getDocs(query(collection(db, 'menu_items'), orderBy('order')));
           menuItems = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+
+          // Success — derive categories and render
+          const catSet = new Map();
+          menuItems.forEach(item => {
+            if (!catSet.has(item.category)) catSet.set(item.category, []);
+            catSet.get(item.category).push(item);
+          });
+          categoriesList = Array.from(catSet.keys());
+
+          // Clear any previous error state
+          hideMenuError();
+          renderMenuCategories();
+          return; // success — exit
         } catch (e) {
-          console.error("Firestore read failed:", e);
-          await loadFromJSON();
+          console.error(`Firestore read failed (attempt ${attempt}/${MAX_RETRIES}):`, e);
+          if (attempt < MAX_RETRIES) {
+            const delay = BASE_DELAY_MS * Math.pow(2, attempt - 1); // 1s, 2s, 4s
+            await new Promise(resolve => setTimeout(resolve, delay));
+          }
         }
-      } else {
-        await loadFromJSON();
       }
 
-      // Derive categories from items
-      const catSet = new Map();
-      menuItems.forEach(item => {
-        if (!catSet.has(item.category)) catSet.set(item.category, []);
-        catSet.get(item.category).push(item);
-      });
-      categoriesList = Array.from(catSet.keys());
-
-      renderMenuCategories();
+      // All retries exhausted — show error state
+      showMenuError('Menu temporarily unavailable — please refresh the page to try again.');
     }
 
-    async function loadFromJSON() {
-      try {
-        const res = await fetch('menu_data.json');
-        const data = await res.json();
-        const usedSlugs = new Set();
-        menuItems = data.map((r, i) => {
-          let slug = slugify(r['Item']);
-          if (usedSlugs.has(slug)) slug = slug + '-' + slugify(r['Category']);
-          usedSlugs.add(slug);
-          return {
-            id: `local-${i}`,
-            name: r['Item'].replace(/\s*\(.*?\)/g, ''),
-            fullName: r['Item'],
-            category: r['Category'],
-            price: String(r['Price (INR)'] || ''),
-            available: true,
-            signature: String(r['Signature/Custom'] || '').toLowerCase() === 'yes',
-            slug: slug,
-            order: i
-          };
-        });
-      } catch (e) {
-        console.error("Failed to load menu_data.json:", e);
-        menuItems = [];
-      }
+    function showMenuError(message) {
+      categoriesGrid.innerHTML = `
+        <div class="col-span-2 flex flex-col items-center justify-center py-20 text-center">
+          <svg class="w-16 h-16 text-richgold/40 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+          </svg>
+          <p class="font-display text-lg text-ivory/50 tracking-wider uppercase mb-2">Oops</p>
+          <p class="text-sm text-ivory/30 font-body mb-6 max-w-xs">${escapeHTML(message)}</p>
+          <button onclick="location.reload()"
+                  class="px-6 py-3 bg-gradient-to-r from-gold to-richgold text-jetblack font-display tracking-wider
+                         rounded-xl hover:shadow-lg hover:shadow-gold/20 transition-all active:scale-[0.98]">
+            RETRY
+          </button>
+        </div>`;
+    }
+
+    function hideMenuError() {
+      // No-op if no error is showing; renderMenuCategories replaces innerHTML anyway
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -794,7 +803,11 @@
 
       if (firebaseReady && !itemId.startsWith('local-')) {
         try {
-          await updateDoc(doc(db, 'menu_items', itemId), { price: sanitized });
+          await updateDoc(doc(db, 'menu_items', itemId), {
+            price: sanitized,
+            updatedAt: serverTimestamp(),
+            updatedBy: 'admin_ui'
+          });
         } catch (e) { showToast('Failed to update price', 'error'); return false; }
       }
 
@@ -810,7 +823,11 @@
 
       if (firebaseReady && !itemId.startsWith('local-')) {
         try {
-          await updateDoc(doc(db, 'menu_items', itemId), { available: newVal });
+          await updateDoc(doc(db, 'menu_items', itemId), {
+            available: newVal,
+            updatedAt: serverTimestamp(),
+            updatedBy: 'admin_ui'
+          });
         } catch (e) { showToast('Failed to update', 'error'); return; }
       }
 
@@ -870,7 +887,9 @@
       const order = menuItems.length;
       const newItem = {
         name, category: currentAdminCategory, price,
-        available: true, signature: addSignature, slug, order
+        available: true, signature: addSignature, slug, order,
+        updatedAt: serverTimestamp(),
+        updatedBy: 'admin_ui'
       };
 
       if (firebaseReady) {
